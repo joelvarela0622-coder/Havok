@@ -203,6 +203,10 @@ input:focus, select:focus { border-color: var(--red-dim); }
 .log-type { font-weight: 600; min-width: 110px; }
 .log-type.auth_success, .log-type.login { color: var(--red); }
 .log-type.generate_keys { color: var(--amber); }
+.log-type.key_use { color: #6ee7b7; }
+.log-type.key_activate { color: #93c5fd; }
+.log-type.auth_fail { color: #fca5a5; }
+.log-type.upload { color: #fbbf24; }
 .log-msg { flex: 1; color: var(--text); }
 .log-time { color: var(--muted); font-size: 12px; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }

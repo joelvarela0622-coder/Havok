@@ -62,22 +62,25 @@ export async function POST(req: NextRequest) {
     const db = readDb();
     let key = db.keys.find((k) => k.key.toUpperCase() === keyStr.toUpperCase());
     if (!key) {
-      addLog("auth_fail", `Invalid key attempt`, "system");
+      addLog("auth_fail", `Invalid key attempt from ${ip}`, "system");
       return NextResponse.json({ ok: false, error: "Invalid key" }, { status: 404 });
     }
 
     key = refreshKeyStatus(key);
     if (key.banned || key.status === "banned") {
+      addLog("auth_fail", `Banned key ${key.key} attempted from ${ip}`, "system");
       const enc = encryptResponse({ ok: false, error: "Key banned" });
       return NextResponse.json(enc, { status: 403 });
     }
     if (key.status === "expired") {
+      addLog("auth_fail", `Expired key ${key.key} attempted from ${ip}`, "system");
       const enc = encryptResponse({ ok: false, error: "Key expired" });
       return NextResponse.json(enc, { status: 403 });
     }
 
     // First activation
     if (!key.activatedAt) {
+      addLog("key_activate", `${key.key} first activated from ${ip}`, "system");
       key.activatedAt = new Date().toISOString();
       key.hwid = hwid || null;
       key.claimedIp = ip;
@@ -86,7 +89,7 @@ export async function POST(req: NextRequest) {
       key.status = "active";
     } else if (key.hwid && hwid && key.hwid !== hwid) {
       const enc = encryptResponse({ ok: false, error: "HWID mismatch" });
-      addLog("auth_fail", `HWID mismatch for ${key.key}`, "system");
+      addLog("auth_fail", `HWID mismatch for ${key.key} from ${ip}`, "system");
       writeDb(db);
       return NextResponse.json(enc, { status: 403 });
     } else if (!key.hwid && hwid) {
@@ -114,7 +117,7 @@ export async function POST(req: NextRequest) {
     }
 
     writeDb(db);
-    addLog("auth_success", `system → ${key.key}`, "system");
+    addLog("auth_success", `${key.key} verified from ${ip} (hwid ${hwid || key.hwid || "unknown"})`, "system");
 
     let daysRemaining = -1;
     if (key.expiresAt) {
