@@ -6,7 +6,12 @@ export async function GET() {
   const s = await requireAdmin();
   if (!s) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const db = readDb();
-  return NextResponse.json({ ok: true, cheat: db.cheat, driver: db.driver });
+  return NextResponse.json({
+    ok: true,
+    cheat: db.cheat,
+    driver: db.driver,
+    history: Array.isArray(db.buildHistory) ? db.buildHistory : [],
+  });
 }
 
 export async function POST(req: NextRequest) {

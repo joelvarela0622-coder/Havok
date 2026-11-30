@@ -24,20 +24,44 @@ function BuildCard({
       return;
     }
     setBusy(true);
-    setMsg("");
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("version", version);
-    fd.append("kind", kind);
-    const r = await fetch("/api/admin/upload", { method: "POST", body: fd });
-    const d = await r.json();
-    setBusy(false);
-    if (d.ok) {
-      setMsg(`Uploaded ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
+    setMsg("Uploading...");
+    try {
+      const CHUNK = 512 * 1024;
+      const buf = await file.arrayBuffer();
+      const total = buf.byteLength;
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      let offset = 0;
+      let done = false;
+      while (offset < total && !done) {
+        const slice = buf.slice(offset, Math.min(offset + CHUNK, total));
+        const r = await fetch("/api/admin/upload/chunk", {
+          method: "POST",
+          headers: {
+            "x-upload-id": id,
+            "x-offset": String(offset),
+            "x-total": String(total),
+            "x-name": file.name,
+            "x-version": version,
+            "x-kind": kind,
+            "Content-Type": "application/octet-stream",
+          },
+          body: slice,
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) {
+          setMsg(d.error || `Upload failed at ${offset}`);
+          setBusy(false);
+          return;
+        }
+        offset += slice.byteLength;
+        done = !!d.done;
+      }
+      setMsg(`Uploaded ${file.name} (${(total / 1024 / 1024).toFixed(2)} MB)`);
       onDone();
-    } else {
-      setMsg(d.error || "Upload failed");
+    } catch (e: any) {
+      setMsg(e?.message || "Upload failed");
     }
+    setBusy(false);
   }
 
   return (
@@ -76,6 +100,7 @@ function BuildCard({
 export default function UploadPage() {
   const [cheat, setCheat] = useState<any>(null);
   const [driver, setDriver] = useState<any>(null);
+  const [history, setHistory] = useState<any[]>([]);
 
   function load() {
     fetch("/api/admin/upload")
@@ -84,6 +109,7 @@ export default function UploadPage() {
         if (d.ok) {
           setCheat(d.cheat);
           setDriver(d.driver);
+          setHistory(Array.isArray(d.history) ? d.history : []);
         }
       });
   }
@@ -98,6 +124,16 @@ export default function UploadPage() {
       <div className="page-sub">Upload the latest HAVOK AIO. The loader downloads it silently after a valid key.</div>
       <BuildCard title="HAVOK AIO EXE" kind="cheat" meta={cheat} onDone={load} />
       <BuildCard title="Driver" kind="driver" meta={driver} onDone={load} />
+      <div className="card">
+        <h3>Upload changelog</h3>
+        {!history.length && <div className="empty">No uploads recorded yet</div>}
+        {history.map((h: any) => (
+          <div key={`${h.kind}-${h.uploadedAt}-${h.version}`} style={{ fontSize: 13, lineHeight: 1.7, borderBottom: "1px solid rgba(255,255,255,.08)", padding: "6px 0" }}>
+            <strong>{h.kind === "cheat" ? "AIO" : "Driver"} v{h.version}</strong> — {h.filename}
+            <span style={{ opacity: .65 }}> · {(h.size / 1024 / 1024).toFixed(2)} MB · {new Date(h.uploadedAt).toLocaleString()} by {h.uploadedBy}</span>
+          </div>
+        ))}
+      </div>
     </>
   );
 }
