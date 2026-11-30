@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
@@ -20,7 +20,7 @@ export async function GET() {
     : path.join(process.cwd(), "data");
   return NextResponse.json({
     ok: true,
-    build: "diag-1",
+    build: "diag-2",
     githubTokenSet: !!process.env.GITHUB_TOKEN,
     githubRepo: process.env.GITHUB_REPO || "",
     githubBranch: process.env.GITHUB_BRANCH || "main",
@@ -31,3 +31,4 @@ export async function GET() {
     cheatExists: fs.existsSync(path.join(dir, "cheat.bin")),
   });
 }
+
