@@ -1,0 +1,7 @@
+node_modules
+.next
+data/db.json
+data/cheat.bin
+.env
+.env.local
+*.log
